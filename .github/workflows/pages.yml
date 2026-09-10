@@ -2,7 +2,7 @@ name: Deploy calculator to GitHub Pages
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,14 +14,14 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       pages: read
     steps:
-      - name: Checkout dev
+      - name: Checkout main
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4

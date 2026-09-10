@@ -28,11 +28,13 @@ npm run preview
 
 ## GitHub Pages
 
-В репозитории выберите **Settings → Pages → Build and deployment → Source → GitHub Actions**. Workflow `.github/workflows/pages.yml` автоматически запускается при каждом push в `dev`: устанавливает зависимости, проверяет расчёты, собирает приложение и публикует только `dist`.
+В репозитории выберите **Settings → Pages → Build and deployment → Source → GitHub Actions**. Workflow `.github/workflows/pages.yml` автоматически запускается при каждом push в `main`: устанавливает зависимости, проверяет расчёты, собирает приложение и публикует только `dist`.
+
+Ветка `dev` сохраняется для разработки. Чтобы опубликовать её изменения, влейте их в `main`. Push в `dev` запускает проверки, но не обновляет публичный сайт.
 
 Статус публикации отображается в **Actions → Deploy calculator to GitHub Pages**, ссылка на сайт — в задании `deploy`. Для этого репозитория адрес: https://saqreed.github.io/ISOProgramm/ . Относительный `base: "./"` позволяет загружать ресурсы из подкаталога репозитория.
 
-Если GitHub сообщает, что ветка `dev` не может публиковаться в окружение `github-pages`, в **Settings → Environments → github-pages → Deployment branches and tags** разрешите ветку `dev` и перезапустите неуспешное задание. Новые токены или секреты для публикации не нужны: workflow использует встроенный `GITHUB_TOKEN`.
+Если GitHub сообщает, что ветка `main` не может публиковаться в окружение `github-pages`, в **Settings → Environments → github-pages → Deployment branches and tags** разрешите ветку `main` и перезапустите неуспешное задание. Новые токены или секреты для публикации не нужны: workflow использует встроенный `GITHUB_TOKEN`.
 
 ## Возможности
 
