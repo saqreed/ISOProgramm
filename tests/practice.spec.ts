@@ -8,6 +8,8 @@ test("практический расчёт, графики, CSV и Word", async
     page.getByRole("definition").filter({ hasText: /^0,8438$/ }),
   ).toBeVisible();
   await expect(page.getByText("P95 = 360 мс", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Сохранить замер качества" }).click();
+  await expect(page.getByText("Первый замер сохранён.", { exact: false })).toBeVisible();
   await expect(
     page.getByRole("img", { name: "Гистограмма задержек по интервалам" }),
   ).toBeVisible();
@@ -20,9 +22,16 @@ test("практический расчёт, графики, CSV и Word", async
     buffer: Buffer.from("latency_ms\n3,5\n2\n7\n"),
   });
   await expect(page.getByText("P95 = 7 мс", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Сохранить замер качества" }).click();
+  await expect(page.getByRole("img", { name: /Динамика общего качества/ })).toBeVisible();
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem("kvalitet-quality-history-v1")!));
+  expect(history).toHaveLength(2);
+  expect(history[0].quality).toBeCloseTo(0.8438, 4);
+  expect(history[1].quality).toBeGreaterThan(history[0].quality);
   await page.reload();
   await page.getByRole("button", { name: "Практический расчёт" }).click();
   await expect(page.getByText("P95 = 7 мс", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Шкала 0–1 · время сохранения замера · 2 замеров/)).toBeVisible();
   const reportHref = await page
     .getByRole("link", { name: "Отчёт Word" })
     .getAttribute("href");

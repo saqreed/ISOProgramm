@@ -14,6 +14,7 @@ import {
 } from "../domain/practice";
 import { DelayCharts, measurement, ReliabilityChart } from "./PracticeCharts";
 import { ReliabilityProjection } from "./ReliabilityProjection";
+import { QualityDynamics } from "./QualityDynamics";
 
 const storageKey = "kvalitet-practice-v1";
 const reportUrl = `${import.meta.env.BASE_URL}reports/iso-quality-calculator.docx`;
@@ -612,6 +613,8 @@ export function Practice() {
           Диапазон показывает два сценария при заданных границах.
         </p>
       </section>
+
+      <QualityDynamics input={input} />
 
       <section
         className="practice-panel"
