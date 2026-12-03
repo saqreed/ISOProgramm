@@ -57,7 +57,18 @@ test("3D-вид переключается на проекцию и показы
   await expect(
     page.getByText("Выбранный срез, 1,5 ч", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Конец, 720 ч", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Максимум за период", { exact: true }),
+  ).toBeVisible();
+  const chart = page.getByRole("img", { name: /Временные срезы надёжности/ });
+  await expect(chart.locator("circle")).toHaveCount(9);
+  await page
+    .getByRole("group", { name: "Контрольные моменты" })
+    .getByRole("button", { name: "0,25", exact: true })
+    .click();
+  await expect(
+    page.getByText("Выбранный срез, 180 ч", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("slider", { name: "Время на проекции" }).focus();
   await page.keyboard.press("Home");
   await expect(page.getByText(/При t = 0 ч.*модель даёт/)).toContainText(

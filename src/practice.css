@@ -397,6 +397,57 @@
 .slice-key.end {
   border-top: 2px dashed #266957;
 }
+.slice-presets {
+  justify-content: center;
+  margin: 0 0 12px;
+}
+.slice-presets .button {
+  min-height: 32px;
+  padding: 4px 10px;
+}
+.slice-presets .button[aria-pressed="true"] {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+.radar-grid {
+  fill: none;
+  stroke: #dce4e0;
+}
+.reliability-slices .radar-scale {
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.reliability-slices .slice-line.selected {
+  fill: #28765726;
+  stroke: #164d3a;
+}
+.reliability-slices .slice-line.maximum {
+  stroke: #222b28;
+  stroke-dasharray: 10 4 2 4;
+}
+.reliability-slices .slice-line.start {
+  stroke: #66756e;
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.reliability-slices .slice-point {
+  fill: #164d3a;
+}
+.slice-key.selected {
+  border-color: #164d3a;
+}
+.slice-key.maximum {
+  border-top: 2px dashed #222b28;
+}
+.reliability-slices .slice-legend {
+  margin: 12px 0 0;
+}
+.reliability-slices .slice-scale-note {
+  margin-bottom: 8px;
+}
 @media (max-width: 460px) {
   .projection-time-controls {
     grid-template-columns: 1fr;

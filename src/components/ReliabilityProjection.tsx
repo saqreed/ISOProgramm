@@ -237,6 +237,27 @@ export function ReliabilityProjection({
           />
         </label>
       </div>
+      <div
+        className="practice-actions slice-presets"
+        role="group"
+        aria-label="Контрольные моменты"
+      >
+        <span>Доля периода</span>
+        {[0, 25, 50, 75, 100].map((percent) => (
+          <button
+            key={percent}
+            type="button"
+            className="button"
+            aria-pressed={Math.abs(100 * u - percent) < 1e-8}
+            onClick={() => {
+              setTimeEntry(null);
+              setTimePct(percent);
+            }}
+          >
+            {measurement(percent / 100)}
+          </button>
+        ))}
+      </div>
       {timeEntry !== null && exactTime === null && (
         <p className="practice-alert">
           Введите время от 0 до {measurement(hours)} ч.
@@ -252,7 +273,6 @@ export function ReliabilityProjection({
         time={time}
         hours={hours}
         maximumLambda={maximumLambda}
-        lambda={lambda}
         mu={mu}
         initial={initial}
       />
