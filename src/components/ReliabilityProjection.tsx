@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
-import { availabilityAt, type reliabilityModel } from "../domain/practice";
+import {
+  availabilityAt,
+  numberInput,
+  type reliabilityModel,
+} from "../domain/practice";
 import { measurement } from "./PracticeCharts";
+import { ReliabilitySlices } from "./ReliabilitySlices";
 
 const columns = 30;
 const rows = 20;
@@ -17,6 +22,7 @@ export function ReliabilityProjection({
   const { hours, initial, lambda, mu } = model;
   const [view, setView] = useState<"surface" | "top">("surface");
   const [timePct, setTimePct] = useState(50);
+  const [timeEntry, setTimeEntry] = useState<string | null>(null);
   const maximumLambda = lambda === 0 ? mu : lambda * 2;
   const surface = useMemo(
     () =>
@@ -41,21 +47,19 @@ export function ReliabilityProjection({
   const project = (u: number, v: number, z: number) =>
     `${72 + 341 * u + 121 * v},${250 - 76 * v - 142 * z}`;
   const nominalRate = lambda / maximumLambda;
-  const u = timePct / 100;
-  const observed = availabilityAt(hours * u, lambda, mu, initial);
-  const cells = surface
-    .slice(0, -1)
-    .flatMap((line, j) =>
-      line
-        .slice(0, -1)
-        .map((value, i) => ({
-          i,
-          j,
-          value:
-            (value + line[i + 1] + surface[j + 1][i] + surface[j + 1][i + 1]) /
-            4,
-        })),
-    );
+  const exactTime =
+    timeEntry === null ? null : numberInput(timeEntry, 0, hours);
+  const time = exactTime ?? (hours * timePct) / 100;
+  const u = time / hours;
+  const observed = availabilityAt(time, lambda, mu, initial);
+  const cells = surface.slice(0, -1).flatMap((line, j) =>
+    line.slice(0, -1).map((value, i) => ({
+      i,
+      j,
+      value:
+        (value + line[i + 1] + surface[j + 1][i] + surface[j + 1][i + 1]) / 4,
+    })),
+  );
 
   return (
     <figure
@@ -124,6 +128,13 @@ export function ReliabilityProjection({
           <path
             className="projection-marker"
             d={`M${project(u, nominalRate, 0)}L${project(u, nominalRate, relative(observed))}`}
+          />
+          <path
+            className="projection-section"
+            d={Array.from({ length: rows + 1 }, (_, j) => {
+              const v = j / rows;
+              return `${j ? "L" : "M"}${project(u, v, relative(availabilityAt(time, v * maximumLambda, mu, initial)))}`;
+            }).join("")}
           />
           <path
             className="projection-point"
@@ -199,23 +210,52 @@ export function ReliabilityProjection({
         <span className="projection-gradient" />
         <span>{measurement(max * 100)} %</span>
       </div>
-      <label className="field projection-slider">
-        <span>Отметка на графике по времени</span>
-        <input
-          aria-label="Время на проекции"
-          type="range"
-          min={0}
-          max={100}
-          value={timePct}
-          onChange={(e) => setTimePct(Number(e.target.value))}
-        />
-      </label>
+      <div className="projection-time-controls">
+        <label className="field projection-slider">
+          <span>Момент временного среза</span>
+          <input
+            aria-label="Время на проекции"
+            type="range"
+            min={0}
+            max={100}
+            step={0.1}
+            value={100 * u}
+            onChange={(e) => {
+              setTimeEntry(null);
+              setTimePct(Number(e.target.value));
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>Точное время среза, ч</span>
+          <input
+            inputMode="decimal"
+            maxLength={24}
+            value={timeEntry ?? String(Number(time.toPrecision(12)))}
+            aria-invalid={timeEntry !== null && exactTime === null}
+            onChange={(e) => setTimeEntry(e.target.value)}
+          />
+        </label>
+      </div>
+      {timeEntry !== null && exactTime === null && (
+        <p className="practice-alert">
+          Введите время от 0 до {measurement(hours)} ч.
+        </p>
+      )}
       <p>
-        При t = {measurement(hours * u)} ч и λ = {measurement(lambda)} 1/ч
-        модель даёт p = <strong>{measurement(observed * 100)} %</strong>.
-        Поверхность показывает сценарный прогноз, цветовая шкала соответствует
-        диапазону показанных вероятностей.
+        При t = {measurement(time)} ч и λ = {measurement(lambda)} 1/ч модель
+        даёт p = <strong>{measurement(observed * 100)} %</strong>. Поверхность
+        показывает сценарный прогноз, цветовая шкала соответствует диапазону
+        показанных вероятностей.
       </p>
+      <ReliabilitySlices
+        time={time}
+        hours={hours}
+        maximumLambda={maximumLambda}
+        lambda={lambda}
+        mu={mu}
+        initial={initial}
+      />
     </figure>
   );
 }

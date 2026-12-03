@@ -308,6 +308,11 @@
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
+.projection-section {
+  fill: none;
+  stroke: #983e23;
+  stroke-width: 2.1;
+}
 .projection-point {
   stroke: #26342f;
   stroke-width: 9;
@@ -328,14 +333,74 @@
   height: 9px;
 }
 .projection-slider {
-  margin: 0 auto 12px;
-  width: min(100%, 475px);
+  align-self: center;
 }
 .projection-slider input {
   padding: 0;
   accent-color: var(--green);
 }
+.projection-time-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr);
+  gap: 12px 16px;
+  max-width: 520px;
+  margin: 0 auto 12px;
+}
+.projection-time-controls input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.reliability-slices {
+  margin-top: 16px;
+}
+.slice-line {
+  fill: none;
+  stroke-width: 2.4;
+}
+.slice-line.start {
+  stroke: #536574;
+  stroke-dasharray: 3 5;
+}
+.slice-line.end {
+  stroke: #266957;
+  stroke-dasharray: 9 5;
+}
+.slice-line.selected {
+  stroke: #983e23;
+}
+.slice-point {
+  fill: #983e23;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.slice-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.86rem;
+}
+.slice-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.slice-key {
+  width: 22px;
+  border-top: 2px solid #983e23;
+}
+.slice-key.start {
+  border-top: 2px dotted #536574;
+}
+.slice-key.end {
+  border-top: 2px dashed #266957;
+}
 @media (max-width: 460px) {
+  .projection-time-controls {
+    grid-template-columns: 1fr;
+  }
   .requirement-card summary {
     flex-wrap: wrap;
   }

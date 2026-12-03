@@ -46,9 +46,26 @@ test("3D-вид переключается на проекцию и показы
   await expect(
     page.getByRole("img", { name: /Проекция сверху на время/ }),
   ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Точное время среза, ч" })
+    .fill("1,5");
+  await expect(
+    page.getByRole("img", {
+      name: "Временные срезы надёжности, выбранный момент 1,5 ч",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Выбранный срез, 1,5 ч", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Конец, 720 ч", { exact: true })).toBeVisible();
   await page.getByRole("slider", { name: "Время на проекции" }).focus();
   await page.keyboard.press("Home");
   await expect(page.getByText(/При t = 0 ч.*модель даёт/)).toContainText(
     "100 %",
   );
+  await expect(
+    page.getByRole("img", {
+      name: "Временные срезы надёжности, выбранный момент 0 ч",
+    }),
+  ).toBeVisible();
 });
