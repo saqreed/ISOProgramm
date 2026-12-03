@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Database,
   Menu,
+  ChartNoAxesCombined,
   Settings2,
   X,
 } from "lucide-react";
@@ -15,6 +16,8 @@ import { AssessmentList } from "./components/AssessmentList";
 import { AssessmentForm } from "./components/AssessmentForm";
 import { Methodology } from "./components/Methodology";
 import { About } from "./components/About";
+import { Practice } from "./components/Practice";
+import "./practice.css";
 import { Field, Modal } from "./components/ui";
 import { clone, demoAssessment, newAssessment } from "./domain/model";
 import { finalizeAssessment, modelErrors } from "./domain/calculate";
@@ -140,6 +143,11 @@ export default function App() {
       id: "assessments" as const,
       label: "Оценки качества",
       icon: ClipboardList,
+    },
+    {
+      id: "practice" as const,
+      label: "Практический расчёт",
+      icon: ChartNoAxesCombined,
     },
     { id: "methodology" as const, label: "Методика и веса", icon: Settings2 },
     { id: "about" as const, label: "Как это работает", icon: CircleHelp },
@@ -358,6 +366,7 @@ export default function App() {
               }
             />
           )}
+          {page === "practice" && <Practice />}
           {page === "about" && <About />}
         </main>
         <footer className="app-footer no-print">

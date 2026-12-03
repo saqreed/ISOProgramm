@@ -51,4 +51,4 @@ export interface Workspace {
   modelDraft: Model | null;
   assessments: Assessment[];
 }
-export type Page = "assessments" | "methodology" | "about";
+export type Page = "assessments" | "practice" | "methodology" | "about";

@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test";
+
+test("практический расчёт, графики, CSV и Word", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Практический расчёт" }).click();
+  await page.getByRole("button", { name: "Загрузить вариант A" }).click();
+  await expect(
+    page.getByRole("definition").filter({ hasText: /^0,8438$/ }),
+  ).toBeVisible();
+  await expect(page.getByText("P95 = 360 мс", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Гистограмма задержек по интервалам" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /График прогноза/ }),
+  ).toBeVisible();
+  await page.getByLabel("Загрузить CSV или TXT").setInputFiles({
+    name: "measurements.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("latency_ms\n3,5\n2\n7\n"),
+  });
+  await expect(page.getByText("P95 = 7 мс", { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Практический расчёт" }).click();
+  await expect(page.getByText("P95 = 7 мс", { exact: true })).toBeVisible();
+  const reportHref = await page
+    .getByRole("link", { name: "Отчёт Word" })
+    .getAttribute("href");
+  const report = await page.request.get(new URL(reportHref!, page.url()).href);
+  expect(report.ok()).toBe(true);
+  expect((await report.body()).subarray(0, 2).toString()).toBe("PK");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+});
