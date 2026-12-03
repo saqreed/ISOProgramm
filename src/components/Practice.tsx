@@ -13,6 +13,7 @@ import {
   type PracticeInput,
 } from "../domain/practice";
 import { DelayCharts, measurement, ReliabilityChart } from "./PracticeCharts";
+import { ReliabilityProjection } from "./ReliabilityProjection";
 
 const storageKey = "kvalitet-practice-v1";
 const reportUrl = `${import.meta.env.BASE_URL}reports/iso-quality-calculator.docx`;
@@ -158,7 +159,10 @@ export function Practice() {
       <div className="page-heading">
         <div>
           <h1>Расчёт по практической работе</h1>
-          <p>Измеряемые показатели, интегральный балл Q и решение о приёмке.</p>
+          <p>
+            Учебная модель первой работы с заданными весами, баллом Q и
+            прогнозом надёжности.
+          </p>
         </div>
         <a className="button" href={reportUrl} download>
           <FileText size={16} />
@@ -656,6 +660,7 @@ export function Practice() {
               probability={reliability.probability}
               hours={reliability.hours}
             />
+            <ReliabilityProjection model={reliability} />
           </>
         ) : (
           <p className="practice-note">

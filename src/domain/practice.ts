@@ -355,14 +355,29 @@ export function reliabilityModel(input: PracticeInput) {
     return null;
   const steady = mu / (lambda + mu);
   const probability = (time: number) =>
-    steady + (initial / 100 - steady) * Math.exp(-(lambda + mu) * time);
+    availabilityAt(time, lambda, mu, initial / 100);
   return {
     steady,
     hours,
+    lambda,
+    mu,
+    initial: initial / 100,
     downtime: hours * (lambda / (lambda + mu)),
     end: probability(hours),
     probability,
   };
+}
+
+export function availabilityAt(
+  time: number,
+  lambda: number,
+  mu: number,
+  initial: number,
+) {
+  const total = lambda + mu;
+  if (total === 0 || time === 0) return initial;
+  const steady = mu / total;
+  return initial + (steady - initial) * -Math.expm1(-total * time);
 }
 
 export function sensitivity(

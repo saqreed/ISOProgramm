@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const artifacts = process.env.QA_DIR || join(tmpdir(), "kvalitet-qa");
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?view=assessments");
 });
 async function create(page: Page, name = "Тестовый продукт") {
   await page.getByRole("button", { name: "Новая оценка", exact: true }).click();
@@ -85,7 +85,7 @@ test("publish methodology with validated weights and preserve existing assessmen
 }) => {
   await create(page);
   await page
-    .getByRole("button", { name: "Методика и веса", exact: true })
+    .getByRole("button", { name: "Настройки анкет", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Создать новую версию", exact: true })
@@ -115,7 +115,7 @@ test("publish methodology with validated weights and preserve existing assessmen
     page.getByRole("combobox", { name: "Опубликованная версия" }),
   ).toContainText("Методика команды · v2");
   await page
-    .getByRole("button", { name: "Оценки качества", exact: true })
+    .getByRole("button", { name: "Экспертные анкеты", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Открыть Тестовый продукт", exact: true })
@@ -159,7 +159,7 @@ test("download JSON and CSV, import without duplicates, reject malformed file", 
   expect(csv).toContain("Демонстрационные данные");
   const fresh = await browser.newContext();
   const imported = await fresh.newPage();
-  await imported.goto("http://127.0.0.1:4174");
+  await imported.goto("http://127.0.0.1:4174/?view=assessments");
   const file = {
     name: "backup.json",
     mimeType: "application/json",
@@ -268,7 +268,7 @@ test("mobile layout and print report retain questions and avoid page overflow", 
   });
   await page.getByRole("button", { name: "Открыть меню", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Методика и веса", exact: true }),
+    page.getByRole("button", { name: "Настройки анкет", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Закрыть меню", exact: true })
@@ -327,13 +327,11 @@ test("damaged storage is preserved and concurrent tabs stop overwrites", async (
   expect(
     await page.evaluate(() => localStorage.getItem("kvalitet-workspace-v1")),
   ).toBe("{broken");
-  await page
-    .getByLabel("Выберите резервную копию JSON")
-    .setInputFiles({
-      name: "recovery.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(original!),
-    });
+  await page.getByLabel("Выберите резервную копию JSON").setInputFiles({
+    name: "recovery.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(original!),
+  });
   await page
     .getByRole("button", { name: "Восстановить данные", exact: true })
     .click();
@@ -348,7 +346,7 @@ test("damaged storage is preserved and concurrent tabs stop overwrites", async (
     ),
   ).toBe(true);
   const second = await context.newPage();
-  await second.goto("http://127.0.0.1:4174");
+  await second.goto("http://127.0.0.1:4174/?view=assessments");
   await second
     .getByRole("button", { name: "Посмотреть пример", exact: true })
     .click();

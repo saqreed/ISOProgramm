@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CircleHelp,
   ClipboardList,
+  FileText,
   Database,
   Menu,
   ChartNoAxesCombined,
@@ -17,6 +18,7 @@ import { AssessmentForm } from "./components/AssessmentForm";
 import { Methodology } from "./components/Methodology";
 import { About } from "./components/About";
 import { Practice } from "./components/Practice";
+import { Requirements } from "./components/Requirements";
 import "./practice.css";
 import { Field, Modal } from "./components/ui";
 import { clone, demoAssessment, newAssessment } from "./domain/model";
@@ -27,6 +29,16 @@ import { mergeWorkspace } from "./domain/merge";
 import { STORAGE_KEY, useWorkspace } from "./hooks/useWorkspace";
 import type { Assessment, Page, Workspace } from "./domain/types";
 
+function initialPage(): Page {
+  const view = new URLSearchParams(window.location.search).get("view");
+  return view === "assessments" ||
+    view === "practice" ||
+    view === "methodology" ||
+    view === "about"
+    ? view
+    : "requirements";
+}
+
 export default function App() {
   const {
     workspace,
@@ -36,7 +48,7 @@ export default function App() {
     recoveryNeeded,
     restore,
   } = useWorkspace();
-  const [page, setPage] = useState<Page>("assessments");
+  const [page, setPage] = useState(initialPage);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -53,6 +65,11 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const active = workspace.assessments.find((a) => a.id === activeId);
   const navigate = (target: Page) => {
+    const url = new URL(window.location.href);
+    if (target === "requirements") url.searchParams.delete("view");
+    else url.searchParams.set("view", target);
+    url.hash = "";
+    window.history.replaceState(null, "", url);
     setPage(target);
     setActiveId(null);
     setMobileOpen(false);
@@ -140,16 +157,21 @@ export default function App() {
   };
   const navItems = [
     {
-      id: "assessments" as const,
-      label: "Оценки качества",
+      id: "requirements" as const,
+      label: "Оценка по требованиям",
       icon: ClipboardList,
+    },
+    {
+      id: "assessments" as const,
+      label: "Экспертные анкеты",
+      icon: FileText,
     },
     {
       id: "practice" as const,
       label: "Практический расчёт",
       icon: ChartNoAxesCombined,
     },
-    { id: "methodology" as const, label: "Методика и веса", icon: Settings2 },
+    { id: "methodology" as const, label: "Настройки анкет", icon: Settings2 },
     { id: "about" as const, label: "Как это работает", icon: CircleHelp },
   ];
   return (
@@ -167,7 +189,7 @@ export default function App() {
       <aside className={`app-sidebar no-print ${mobileOpen ? "is-open" : ""}`}>
         <button
           className="brand"
-          onClick={() => navigate("assessments")}
+          onClick={() => navigate("requirements")}
           aria-label="Квалитет — главная"
         >
           <span className="brand-symbol">к</span>
@@ -366,6 +388,7 @@ export default function App() {
               }
             />
           )}
+          {page === "requirements" && <Requirements />}
           {page === "practice" && <Practice />}
           {page === "about" && <About />}
         </main>
