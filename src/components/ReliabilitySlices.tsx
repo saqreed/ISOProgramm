@@ -1,3 +1,4 @@
+import { useRadarCamera } from "../hooks/useRadarCamera";
 import { TransitionControl } from "./TransitionControl";
 import { seriesPath, type Transition } from "../domain/dynamics";
 import { useState } from "react";
@@ -40,6 +41,7 @@ function scenarios(
 }
 
 export function ReliabilitySlices({
+  onTimeChange,
   mode,
   onModeChange,
   time,
@@ -48,6 +50,7 @@ export function ReliabilitySlices({
   profile,
   onChange,
 }: {
+  onTimeChange: (fraction: number) => void;
   mode: Transition;
   onModeChange: (mode: Transition) => void;
   time: number;
@@ -58,7 +61,10 @@ export function ReliabilitySlices({
 }) {
   const [active, setActive] = useState(0);
   const [spatial, setSpatial] = useState(true);
-  const [elevation, setElevation] = useState(43);
+  const [compare, setCompare] = useState(true);
+  const stacked = spatial && compare;
+  const camera = useRadarCamera();
+  const { azimuth, elevation, setElevation } = camera;
   const fraction = Math.min(1, time / hours);
   const rates = model && scenarios(model, time);
   const axes = rates ?? loadSlice(profile, fraction, mode);
@@ -83,19 +89,33 @@ export function ReliabilitySlices({
   // from the horizon, so the time axis disappears in the overhead view.
   const tilt = (elevation * Math.PI) / 180;
   const depth = spatial ? Math.sin(tilt) : 1;
-  const height = spatial ? 305 * Math.cos(tilt) : 0;
+  const height = spatial ? (stacked ? 550 : 305) * Math.cos(tilt) : 0;
   const centerX = spatial ? 366 : 280;
-  const baseY = spatial ? 320 + height / 2 : 280;
+  const baseY = spatial ? (stacked ? 400 : 320) + height / 2 : 280;
   const centerY = baseY - height * fraction;
-  const point = (index: number, fraction: number) => {
-    const angle = (2 * Math.PI * index) / axes.length;
+  const angleAt = (i: number) =>
+    (2 * Math.PI * i) / axes.length + (spatial ? (azimuth * Math.PI) / 180 : 0);
+  const point = (index: number, fraction: number, y = centerY) => {
+    const angle = angleAt(index);
     return [
       centerX + Math.sin(angle) * radius * fraction,
-      centerY - Math.cos(angle) * radius * fraction * depth,
+      y - Math.cos(angle) * radius * fraction * depth,
     ];
   };
-  const polygon = (values: number[]) =>
-    values.map((value, i) => point(i, value).join(",")).join(" ");
+  const polygon = (values: number[], y = centerY) =>
+    values.map((value, i) => point(i, value, y).join(",")).join(" ");
+
+  const otherSlices = stacked
+    ? checkpoints
+        .filter((t) => Math.abs(t - fraction) > 1e-8)
+        .map((t) => ({
+          t,
+          y: baseY - height * t,
+          data: model
+            ? scenarios(model, hours * t)
+            : loadSlice(profile, t, mode),
+        }))
+    : [];
   const contours = [
     { key: "maximum", title: "Максимум за период" },
     { key: "start", title: "Начальное состояние" },
@@ -143,7 +163,7 @@ export function ReliabilitySlices({
             <input
               type="range"
               aria-label="Угол обзора"
-              min="30"
+              min="18"
               max="65"
               value={elevation}
               onChange={(e) => setElevation(Number(e.target.value))}
@@ -159,7 +179,32 @@ export function ReliabilitySlices({
           />
         )}
       </div>
+      {spatial && (
+        <div className="radar-interaction">
+          <label>
+            <input
+              type="checkbox"
+              checked={compare}
+              onChange={(event) => setCompare(event.target.checked)}
+            />{" "}
+            Все срезы
+          </label>
+          <span id="radar-instructions">
+            Перетащите диаграмму мышью или используйте стрелки. Поворот{" "}
+            {azimuth}°
+          </span>
+          <button className="button" type="button" onClick={camera.reset}>
+            Сбросить ракурс
+          </button>
+        </div>
+      )}
       <ul className="slice-legend">
+        {stacked && (
+          <li>
+            <i className="slice-key comparison" />
+            Другие срезы
+          </li>
+        )}
         {[...contours].reverse().map(({ key, title }) => (
           <li key={key}>
             <i className={`slice-key ${key}`} />
@@ -169,7 +214,12 @@ export function ReliabilitySlices({
       </ul>
       <div className="slice-body">
         <svg
-          viewBox={spatial ? "0 0 656 640" : "0 0 560 560"}
+          {...(spatial ? camera.handlers : {})}
+          className={spatial ? "radar-rotatable" : undefined}
+          aria-describedby={spatial ? "radar-instructions" : undefined}
+          viewBox={
+            stacked ? "0 0 656 800" : spatial ? "0 0 656 640" : "0 0 560 560"
+          }
           role="img"
           aria-label={`${title}, выбранный момент ${measurement(time)} ч`}
         >
@@ -226,10 +276,45 @@ export function ReliabilitySlices({
                   </text>
                 </g>
               ))}
-              <path
-                className="radar-time"
-                d={`M73 ${centerY}H${centerX - radius - 28}`}
-              />
+              {otherSlices.map(({ t, y, data }) => {
+                const value = data[index].selected;
+                const [x1, y1] = point(index, scale(value), y);
+                return (
+                  <g
+                    key={t}
+                    className="radar-layer"
+                    onClick={() => onTimeChange(t)}
+                  >
+                    <title>{`${measurement(t * hours)} ч · ${axis.id} · ${format(value)}`}</title>
+                    <ellipse
+                      cx={centerX}
+                      cy={y}
+                      rx={radius}
+                      ry={radius * depth}
+                    />
+                    <polygon
+                      points={polygon(
+                        data.map((a) => scale(a.selected)),
+                        y,
+                      )}
+                    />
+                    <path
+                      d={`M${centerX} ${y}L${x1} ${y1}`}
+                      stroke="#a34e20"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx={x1}
+                      cy={y1}
+                      r="5"
+                      stroke="white"
+                      strokeWidth="1.5"
+                      fill="#b04c14"
+                    />
+                  </g>
+                );
+              })}
+              <path className="radar-time" d={`M73 ${centerY}H96`} />
               <ellipse
                 className="radar-plane"
                 cx={centerX}
@@ -273,7 +358,7 @@ export function ReliabilitySlices({
             <text
               key={level}
               className="radar-scale"
-              x={centerX + 6}
+              x={centerX + (spatial && level === 1 ? 23 : 6)}
               y={centerY - radius * depth * level - 3}
             >
               {format(lower + (upper - lower) * level)}
@@ -283,10 +368,7 @@ export function ReliabilitySlices({
             const [cx, cy] = point(i, scale(selected));
             const [x, y] = point(
               i,
-              spatial &&
-                Math.abs(Math.cos((2 * Math.PI * i) / axes.length)) > 0.9
-                ? 1.15
-                : 1.105,
+              spatial && Math.abs(Math.cos(angleAt(i))) > 0.9 ? 1.15 : 1.105,
             );
             const [x1, y1] = point(i - 0.5, 1.18);
             const [x2, y2] = point(i + 0.5, 1.18);
@@ -418,7 +500,9 @@ export function ReliabilitySlices({
       </div>
       <p className="slice-scale-note">
         Нажмите на луч, чтобы посмотреть значения.{" "}
-        {spatial && "Высота плоскости показывает время среза. "}
+        {stacked
+          ? "Нажмите на голубой срез, чтобы выбрать его время. Оранжевые точки показывают один и тот же луч на всех уровнях. "
+          : spatial && "Высота плоскости показывает время среза. "}
         {!rates &&
           (mode === "smooth"
             ? "Между контрольными точками нагрузка меняется плавно, без выхода за их значения."

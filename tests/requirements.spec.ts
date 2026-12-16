@@ -66,7 +66,7 @@ test("3D-вид переключается на проекцию и показы
     page.getByText("Максимум за период", { exact: true }),
   ).toBeVisible();
   const chart = page.getByRole("img", { name: /Временные срезы надёжности/ });
-  await expect(chart.locator("circle")).toHaveCount(9);
+  await expect(chart.locator(".slice-point")).toHaveCount(9);
   await page
     .getByRole("group", { name: "Контрольные моменты" })
     .getByRole("button", { name: "0,25", exact: true })
@@ -95,7 +95,7 @@ test("лепестковая диаграмма меняет срез, пров�
     name: /Радиальный профиль нагрузки/,
   });
   await expect(chart).toBeInViewport();
-  await expect(chart.locator("circle")).toHaveCount(24);
+  await expect(chart.locator(".slice-point")).toHaveCount(24);
   await expect(chart.getByText("U24", { exact: true })).toBeVisible();
   const polygon = chart.locator("polygon.selected");
   const before = await polygon.getAttribute("points");
@@ -148,4 +148,48 @@ test("срез движется по оси времени, ракурс не м
   await expect(
     section.getByRole("button", { name: "Ступенями" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("все срезы вращаются вместе, перетаскивание не меняет время или луч", async ({
+  page,
+}) => {
+  await page.goto("/?view=practice#time-slices");
+  const section = page.locator("#time-slices");
+  const chart = section.getByRole("img", { name: /Радиальный профиль/ });
+  const layers = chart.locator(".radar-layer");
+  await expect(layers).toHaveCount(4);
+  const current = chart.locator("polygon.selected");
+  const other = layers.first().locator("polygon");
+  const initial = await current.getAttribute("points");
+  const initialOther = await other.getAttribute("points");
+  const time = section.getByLabel("Точное время среза, ч");
+  const ray = section.getByLabel("Выбранный луч");
+  await ray.selectOption("3");
+  await chart.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const box = (await layers.first().boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 95, y - 32, { steps: 6 });
+  await page.mouse.up();
+  await expect(current).not.toHaveAttribute("points", initial!);
+  await expect(other).not.toHaveAttribute("points", initialOther!);
+  await expect(time).toHaveValue("360");
+  await expect(ray).toHaveValue("3");
+  await section.getByRole("button", { name: "Сбросить ракурс" }).click();
+  await expect(current).toHaveAttribute("points", initial!);
+  await expect(other).toHaveAttribute("points", initialOther!);
+  await layers.first().click();
+  await expect(time).toHaveValue("0");
+  await time.fill("90");
+  await expect(layers).toHaveCount(5);
+  await chart.press("ArrowRight");
+  await expect(section.locator(".radar-interaction")).toContainText(
+    "Поворот 5°",
+  );
+  await section.getByLabel("Все срезы").uncheck();
+  await expect(layers).toHaveCount(0);
+  await expect(time).toHaveValue("90");
+  await expect(ray).toHaveValue("3");
 });

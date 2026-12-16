@@ -33,6 +33,10 @@ export function TimeSlices({
     timeEntry === null ? null : numberInput(timeEntry, 0, hours);
   const time = exactTime ?? hours * (timePct / 100);
   const u = Math.min(1, time / hours);
+  const chooseTime = (fraction: number) => {
+    setTimeEntry(null);
+    setTimePct(fraction * 100);
+  };
   const rates = showRates && model ? model : null;
 
   return (
@@ -111,10 +115,7 @@ export function TimeSlices({
               type="button"
               className="button"
               aria-pressed={Math.abs(u - fraction) < 1e-8}
-              onClick={() => {
-                setTimeEntry(null);
-                setTimePct(fraction * 100);
-              }}
+              onClick={() => chooseTime(fraction)}
             >
               {measurement(fraction)}
             </button>
@@ -126,6 +127,7 @@ export function TimeSlices({
           </p>
         )}
         <ReliabilitySlices
+          onTimeChange={chooseTime}
           time={time}
           hours={hours}
           model={rates}
