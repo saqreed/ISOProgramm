@@ -1,3 +1,5 @@
+import type { LoadProfile } from "./loadProfile";
+
 export const MAX_SAMPLE_SIZE = 10_000;
 export const MAX_SAMPLE_TEXT = 300_000;
 
@@ -38,6 +40,7 @@ export type PracticeInput = {
   repairRate: string;
   initialAvailability: string;
   hours: string;
+  loadProfile: LoadProfile;
   p95Low: string;
   p95High: string;
   transferFrom: string;
@@ -71,6 +74,7 @@ export function newPracticeInput(): PracticeInput {
     repairRate: "",
     initialAvailability: "100",
     hours: "720",
+    loadProfile: {},
     p95Low: "",
     p95High: "",
     transferFrom: "compatibility",

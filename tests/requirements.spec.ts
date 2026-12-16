@@ -46,6 +46,7 @@ test("3D-вид переключается на проекцию и показы
   await expect(
     page.getByRole("img", { name: /Проекция сверху на время/ }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Надёжность λ" }).click();
   await page
     .getByRole("textbox", { name: "Точное время среза, ч" })
     .fill("1,5");
@@ -79,4 +80,38 @@ test("3D-вид переключается на проекцию и показы
       name: "Временные срезы надёжности, выбранный момент 0 ч",
     }),
   ).toBeVisible();
+});
+
+test("лепестковая диаграмма меняет срез, проверяет ввод и сохраняет ряд", async ({
+  page,
+}) => {
+  await page.goto("/?view=practice#time-slices");
+  const section = page.locator("#time-slices");
+  const chart = section.getByRole("img", {
+    name: /Радиальный профиль нагрузки/,
+  });
+  await expect(chart).toBeInViewport();
+  await expect(chart.locator("circle")).toHaveCount(24);
+  await expect(chart.getByText("U24", { exact: true })).toBeVisible();
+  const polygon = chart.locator("polygon.selected");
+  const before = await polygon.getAttribute("points");
+  await section.getByRole("button", { name: "0,25", exact: true }).click();
+  await expect(polygon).not.toHaveAttribute("points", before!);
+  await section.getByLabel("Выбранный луч").selectOption("2");
+  await expect(section.locator(".slice-value")).toHaveText("0,39");
+  await section.getByText("Изменить ряд U03").click();
+  const field = section.getByRole("textbox", { name: "180 ч", exact: true });
+  const apply = section.getByRole("button", { name: "Применить" });
+  await field.fill("1,1");
+  await expect(apply).toBeDisabled();
+  await field.fill("0,84");
+  await apply.click();
+  await expect(section.locator(".slice-value")).toHaveText("0,84");
+  await page.reload();
+  await section.getByLabel("Выбранный луч").selectOption("2");
+  await section.getByLabel("Точное время среза, ч").fill("270");
+  await expect(section.locator(".slice-value")).toHaveText("0,56");
+  await section.getByText("Изменить ряд U03").click();
+  await section.getByRole("button", { name: "Вернуть пример" }).click();
+  await expect(section.locator(".slice-value")).toHaveText("0,335");
 });

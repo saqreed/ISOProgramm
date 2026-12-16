@@ -13,7 +13,8 @@ import {
   type PracticeInput,
 } from "../domain/practice";
 import { DelayCharts, measurement, ReliabilityChart } from "./PracticeCharts";
-import { ReliabilityProjection } from "./ReliabilityProjection";
+import { TimeSlices } from "./TimeSlices";
+import { checkpoints, operations, validSeries } from "../domain/loadProfile";
 import { QualityDynamics } from "./QualityDynamics";
 
 const storageKey = "kvalitet-practice-v1";
@@ -27,7 +28,7 @@ function readDraft(): PracticeInput {
   const defaults = newPracticeInput();
   try {
     const raw = localStorage.getItem(storageKey);
-    if (!raw || raw.length > MAX_SAMPLE_TEXT + 10_000) return defaults;
+    if (!raw || raw.length > MAX_SAMPLE_TEXT + 16_000) return defaults;
     const saved = JSON.parse(raw);
     for (const [key, value] of Object.entries(defaults)) {
       if (typeof value === "string" && typeof saved[key] === "string") {
@@ -35,6 +36,10 @@ function readDraft(): PracticeInput {
           [key]: saved[key].slice(0, key === "delays" ? MAX_SAMPLE_TEXT : 1000),
         });
       }
+    }
+    for (const { id } of operations) {
+      const row = saved.loadProfile?.[id];
+      if (validSeries(row)) defaults.loadProfile[id] = row;
     }
     defaults.omitSafety = saved.omitSafety === true;
     for (const id of Object.keys(
@@ -121,6 +126,12 @@ export function Practice() {
     }
   }, [input]);
 
+  useEffect(() => {
+    if (window.location.hash === "#time-slices") {
+      document.getElementById("time-slices")?.scrollIntoView();
+    }
+  }, []);
+
   const replace = (next: PracticeInput) => {
     if (
       JSON.stringify(input) !== JSON.stringify(newPracticeInput()) &&
@@ -138,6 +149,13 @@ export function Practice() {
         {
           format: 1,
           percentileMethod: "nearest-rank",
+          loadFractions: checkpoints,
+          loadSeries: operations.map(({ id, name, values }) => ({
+            id,
+            name,
+            values: input.loadProfile[id] ?? values,
+            source: input.loadProfile[id] ? "user" : "example",
+          })),
           latencyUnit: "ms",
           input,
           summary: { ...summary, delays },
@@ -193,6 +211,16 @@ export function Practice() {
           Скачать расчёт JSON
         </button>
       </div>
+      <nav
+        className="practice-actions practice-jumps"
+        aria-label="Разделы расчёта"
+      >
+        <a href="#practice-latency-title">Процентили</a>
+        <a href="#practice-quality-title">Оценка Q</a>
+        <a href="#quality-dynamics-title">История замеров</a>
+        <a href="#practice-reliability-title">Прогноз</a>
+        <a href="#time-slices">Лепестковая диаграмма</a>
+      </nav>
       {storageError && (
         <p role="status" className="practice-alert">
           Черновик не удалось сохранить в браузере. Скачайте его в JSON.
@@ -663,7 +691,6 @@ export function Practice() {
               probability={reliability.probability}
               hours={reliability.hours}
             />
-            <ReliabilityProjection model={reliability} />
           </>
         ) : (
           <p className="practice-note">
@@ -671,6 +698,12 @@ export function Practice() {
             сумма и горизонт прогноза должны быть положительными.
           </p>
         )}
+        <TimeSlices
+          model={reliability}
+          horizon={input.hours}
+          profile={input.loadProfile}
+          onChange={(rows) => change("loadProfile", rows)}
+        />
         <details className="practice-formulas">
           <summary>Формулы прогноза</summary>
           <ul>

@@ -1,11 +1,6 @@
 import { useMemo, useState } from "react";
-import {
-  availabilityAt,
-  numberInput,
-  type reliabilityModel,
-} from "../domain/practice";
+import { availabilityAt, type reliabilityModel } from "../domain/practice";
 import { measurement } from "./PracticeCharts";
-import { ReliabilitySlices } from "./ReliabilitySlices";
 
 const columns = 30;
 const rows = 20;
@@ -16,13 +11,13 @@ const height = 185;
 
 export function ReliabilityProjection({
   model,
+  time,
 }: {
+  time: number;
   model: NonNullable<ReturnType<typeof reliabilityModel>>;
 }) {
   const { hours, initial, lambda, mu } = model;
   const [view, setView] = useState<"surface" | "top">("surface");
-  const [timePct, setTimePct] = useState(50);
-  const [timeEntry, setTimeEntry] = useState<string | null>(null);
   const maximumLambda = lambda === 0 ? mu : lambda * 2;
   const surface = useMemo(
     () =>
@@ -47,9 +42,6 @@ export function ReliabilityProjection({
   const project = (u: number, v: number, z: number) =>
     `${72 + 341 * u + 121 * v},${250 - 76 * v - 142 * z}`;
   const nominalRate = lambda / maximumLambda;
-  const exactTime =
-    timeEntry === null ? null : numberInput(timeEntry, 0, hours);
-  const time = exactTime ?? (hours * timePct) / 100;
   const u = time / hours;
   const observed = availabilityAt(time, lambda, mu, initial);
   const cells = surface.slice(0, -1).flatMap((line, j) =>
@@ -210,72 +202,12 @@ export function ReliabilityProjection({
         <span className="projection-gradient" />
         <span>{measurement(max * 100)} %</span>
       </div>
-      <div className="projection-time-controls">
-        <label className="field projection-slider">
-          <span>Момент временного среза</span>
-          <input
-            aria-label="Время на проекции"
-            type="range"
-            min={0}
-            max={100}
-            step={0.1}
-            value={100 * u}
-            onChange={(e) => {
-              setTimeEntry(null);
-              setTimePct(Number(e.target.value));
-            }}
-          />
-        </label>
-        <label className="field">
-          <span>Точное время среза, ч</span>
-          <input
-            inputMode="decimal"
-            maxLength={24}
-            value={timeEntry ?? String(Number(time.toPrecision(12)))}
-            aria-invalid={timeEntry !== null && exactTime === null}
-            onChange={(e) => setTimeEntry(e.target.value)}
-          />
-        </label>
-      </div>
-      <div
-        className="practice-actions slice-presets"
-        role="group"
-        aria-label="Контрольные моменты"
-      >
-        <span>Доля периода</span>
-        {[0, 25, 50, 75, 100].map((percent) => (
-          <button
-            key={percent}
-            type="button"
-            className="button"
-            aria-pressed={Math.abs(100 * u - percent) < 1e-8}
-            onClick={() => {
-              setTimeEntry(null);
-              setTimePct(percent);
-            }}
-          >
-            {measurement(percent / 100)}
-          </button>
-        ))}
-      </div>
-      {timeEntry !== null && exactTime === null && (
-        <p className="practice-alert">
-          Введите время от 0 до {measurement(hours)} ч.
-        </p>
-      )}
       <p>
         При t = {measurement(time)} ч и λ = {measurement(lambda)} 1/ч модель
         даёт p = <strong>{measurement(observed * 100)} %</strong>. Поверхность
         показывает сценарный прогноз, цветовая шкала соответствует диапазону
         показанных вероятностей.
       </p>
-      <ReliabilitySlices
-        time={time}
-        hours={hours}
-        maximumLambda={maximumLambda}
-        mu={mu}
-        initial={initial}
-      />
     </figure>
   );
 }
