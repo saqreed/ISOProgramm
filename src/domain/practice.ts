@@ -1,3 +1,4 @@
+import type { Transition } from "./dynamics";
 import type { LoadProfile } from "./loadProfile";
 
 export const MAX_SAMPLE_SIZE = 10_000;
@@ -41,6 +42,7 @@ export type PracticeInput = {
   initialAvailability: string;
   hours: string;
   loadProfile: LoadProfile;
+  loadTransition: Transition;
   p95Low: string;
   p95High: string;
   transferFrom: string;
@@ -75,6 +77,7 @@ export function newPracticeInput(): PracticeInput {
     initialAvailability: "100",
     hours: "720",
     loadProfile: {},
+    loadTransition: "smooth",
     p95Low: "",
     p95High: "",
     transferFrom: "compatibility",

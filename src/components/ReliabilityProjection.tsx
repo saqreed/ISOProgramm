@@ -117,6 +117,17 @@ export function ReliabilityProjection({
               ].join(" ")}
             />
           ))}
+          <polygon
+            className="projection-plane"
+            points={[
+              project(u, 0, 0),
+              project(u, 1, 0),
+              project(u, 1, 1),
+              project(u, 0, 1),
+            ].join(" ")}
+          >
+            <title>Плоскость среза при t = {measurement(time)} ч</title>
+          </polygon>
           <path
             className="projection-marker"
             d={`M${project(u, nominalRate, 0)}L${project(u, nominalRate, relative(observed))}`}
@@ -204,9 +215,10 @@ export function ReliabilityProjection({
       </div>
       <p>
         При t = {measurement(time)} ч и λ = {measurement(lambda)} 1/ч модель
-        даёт p = <strong>{measurement(observed * 100)} %</strong>. Поверхность
-        показывает сценарный прогноз, цветовая шкала соответствует диапазону
-        показанных вероятностей.
+        даёт p = <strong>{measurement(observed * 100)} %</strong>.{" "}
+        {view === "surface"
+          ? "Полупрозрачная плоскость отмечает выбранное время, линия на ней показывает срез поверхности."
+          : "Перекрестие отмечает выбранное время и интенсивность отказов."}
       </p>
     </figure>
   );

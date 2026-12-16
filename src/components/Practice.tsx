@@ -41,6 +41,7 @@ function readDraft(): PracticeInput {
       const row = saved.loadProfile?.[id];
       if (validSeries(row)) defaults.loadProfile[id] = row;
     }
+    defaults.loadTransition = saved.loadTransition === "step" ? "step" : "smooth";
     defaults.omitSafety = saved.omitSafety === true;
     for (const id of Object.keys(
       defaults.weights,
@@ -701,6 +702,8 @@ export function Practice() {
         <TimeSlices
           model={reliability}
           horizon={input.hours}
+          mode={input.loadTransition}
+          onModeChange={(mode) => change("loadTransition", mode)}
           profile={input.loadProfile}
           onChange={(rows) => change("loadProfile", rows)}
         />

@@ -1,3 +1,5 @@
+import { progress, type Transition } from "./dynamics";
+
 // Relative request rates at 0, 1/4, 1/2, 3/4 and 1 of the period.
 // Illustrative workload only. It has no effect on Q or availability.
 const example = [
@@ -44,15 +46,20 @@ export function validSeries(values: unknown): values is number[] {
   );
 }
 
-export function loadSlice(profile: LoadProfile, fraction: number) {
+export function loadSlice(
+  profile: LoadProfile,
+  fraction: number,
+  mode: Transition = "smooth",
+) {
   const position = fraction * (checkpoints.length - 1);
   const left = Math.min(Math.floor(position), checkpoints.length - 2);
+  const weight = progress(position - left, mode);
   return operations.map(({ id, name, values }) => {
     const row = profile[id] ?? values;
     const selected =
       fraction === 1
         ? row.at(-1)!
-        : row[left] + (position - left) * (row[left + 1] - row[left]);
+        : row[left] + weight * (row[left + 1] - row[left]);
     return { id, name, selected, start: row[0], maximum: Math.max(...row) };
   });
 }

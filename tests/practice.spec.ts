@@ -24,6 +24,11 @@ test("практический расчёт, графики, CSV и Word", async
   await expect(page.getByText("P95 = 7 мс", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Сохранить замер качества" }).click();
   await expect(page.getByRole("img", { name: /Динамика общего качества/ })).toBeVisible();
+  const dynamics = page.getByRole("img", { name: /Динамика общего качества/ });
+  const qualityLine = dynamics.locator("path").first();
+  await expect(qualityLine).toHaveAttribute("d", /H.+V/);
+  await page.getByRole("group", { name: "Динамика качества" }).getByRole("button", { name: "Плавно" }).click();
+  await expect(qualityLine).toHaveAttribute("d", /C/);
   const history = await page.evaluate(() => JSON.parse(localStorage.getItem("kvalitet-quality-history-v1")!));
   expect(history).toHaveLength(2);
   expect(history.map((s: { elapsedHours: number }) => s.elapsedHours)).toEqual([0, 72]);

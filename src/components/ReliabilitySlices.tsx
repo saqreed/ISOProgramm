@@ -1,3 +1,5 @@
+import { TransitionControl } from "./TransitionControl";
+import { seriesPath, type Transition } from "../domain/dynamics";
 import { useState } from "react";
 import {
   checkpoints,
@@ -12,7 +14,6 @@ import {
 } from "../domain/practice";
 import { measurement } from "./PracticeCharts";
 
-const center = 280;
 const radius = 230;
 const formatter = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 4 });
 const grid = Array.from({ length: 10 }, (_, i) => (i + 1) / 10);
@@ -39,12 +40,16 @@ function scenarios(
 }
 
 export function ReliabilitySlices({
+  mode,
+  onModeChange,
   time,
   hours,
   model,
   profile,
   onChange,
 }: {
+  mode: Transition;
+  onModeChange: (mode: Transition) => void;
   time: number;
   hours: number;
   model: ReturnType<typeof reliabilityModel>;
@@ -52,8 +57,11 @@ export function ReliabilitySlices({
   onChange: (rows: LoadProfile) => void;
 }) {
   const [active, setActive] = useState(0);
+  const [spatial, setSpatial] = useState(true);
+  const [elevation, setElevation] = useState(43);
+  const fraction = Math.min(1, time / hours);
   const rates = model && scenarios(model, time);
-  const axes = rates ?? loadSlice(profile, Math.min(1, time / hours));
+  const axes = rates ?? loadSlice(profile, fraction, mode);
   const lower = rates
     ? Math.max(
         0,
@@ -71,11 +79,19 @@ export function ReliabilitySlices({
   const scale = (value: number) => (value - lower) / (upper - lower);
   const format = (value: number) =>
     formatter.format(value) + (rates ? " %" : "");
+  // Orthographic view of the horizontal plane z = t. Elevation is measured
+  // from the horizon, so the time axis disappears in the overhead view.
+  const tilt = (elevation * Math.PI) / 180;
+  const depth = spatial ? Math.sin(tilt) : 1;
+  const height = spatial ? 305 * Math.cos(tilt) : 0;
+  const centerX = spatial ? 366 : 280;
+  const baseY = spatial ? 320 + height / 2 : 280;
+  const centerY = baseY - height * fraction;
   const point = (index: number, fraction: number) => {
     const angle = (2 * Math.PI * index) / axes.length;
     return [
-      center + Math.sin(angle) * radius * fraction,
-      center - Math.cos(angle) * radius * fraction,
+      centerX + Math.sin(angle) * radius * fraction,
+      centerY - Math.cos(angle) * radius * fraction * depth,
     ];
   };
   const polygon = (values: number[]) =>
@@ -100,6 +116,49 @@ export function ReliabilitySlices({
           ? `Девять сценариев отказов. Радиус показывает вероятность работоспособности от ${format(lower)} до ${format(upper)}.`
           : `Доля предельной нагрузки по 24 видам запросов. ${customCount === 0 ? "Учебный пример" : `Своих рядов — ${customCount}, учебных — ${axes.length - customCount}`}. На Q и прогноз надёжности не влияет.`}
       </p>
+      <div className="chart-tools radar-tools">
+        <div
+          className="chart-switch"
+          role="group"
+          aria-label="Ракурс диаграммы"
+        >
+          <button
+            type="button"
+            aria-pressed={spatial}
+            onClick={() => setSpatial(true)}
+          >
+            В объёме
+          </button>
+          <button
+            type="button"
+            aria-pressed={!spatial}
+            onClick={() => setSpatial(false)}
+          >
+            Вид сверху
+          </button>
+        </div>
+        {spatial && (
+          <label className="radar-tilt">
+            Наклон
+            <input
+              type="range"
+              aria-label="Угол обзора"
+              min="30"
+              max="65"
+              value={elevation}
+              onChange={(e) => setElevation(Number(e.target.value))}
+            />
+            {elevation}°
+          </label>
+        )}
+        {!rates && (
+          <TransitionControl
+            label="Динамика нагрузки"
+            mode={mode}
+            onChange={onModeChange}
+          />
+        )}
+      </div>
       <ul className="slice-legend">
         {[...contours].reverse().map(({ key, title }) => (
           <li key={key}>
@@ -110,10 +169,76 @@ export function ReliabilitySlices({
       </ul>
       <div className="slice-body">
         <svg
-          viewBox="0 0 560 560"
+          viewBox={spatial ? "0 0 656 640" : "0 0 560 560"}
           role="img"
           aria-label={`${title}, выбранный момент ${measurement(time)} ч`}
         >
+          {spatial && (
+            <g className="radar-space">
+              <defs>
+                <linearGradient id="radar-volume">
+                  <stop stopColor="#deece7" />
+                  <stop offset="0.45" stopColor="#f7faf9" />
+                  <stop offset="1" stopColor="#deece7" />
+                </linearGradient>
+              </defs>
+              <path
+                fill="url(#radar-volume)"
+                opacity="0.62"
+                d={`M${centerX - radius} ${baseY}v${-height}a${radius} ${radius * depth} 0 0 1 ${2 * radius} 0v${height}a${radius} ${radius * depth} 0 0 1 ${-2 * radius} 0Z`}
+              />
+              {[baseY, baseY - height].map((y) => (
+                <ellipse
+                  key={y}
+                  className="radar-bound"
+                  cx={centerX}
+                  cy={y}
+                  rx={radius}
+                  ry={radius * depth}
+                />
+              ))}
+              {[-1, 1].map((side) => (
+                <line
+                  key={side}
+                  className="radar-bound"
+                  x1={centerX + side * radius}
+                  y1={baseY}
+                  x2={centerX + side * radius}
+                  y2={baseY - height}
+                />
+              ))}
+              <path
+                d={`M78 ${baseY}v${-height - 18}m-5 6l5 -6 5 6`}
+                fill="none"
+                stroke="#657a71"
+                strokeWidth="1.6"
+              />
+              <text x={78} y={baseY - height - 32} textAnchor="middle">
+                t, ч
+              </text>
+              {checkpoints.map((t) => (
+                <g key={t} transform={`translate(78 ${baseY - height * t})`}>
+                  <path d="M-6 0h12" stroke="#657a71" />
+                  <text x={-12} y={5} textAnchor="end">
+                    {formatter.format(t * hours).length <= 7
+                      ? formatter.format(t * hours)
+                      : (t * hours).toExponential(1)}
+                  </text>
+                </g>
+              ))}
+              <path
+                className="radar-time"
+                d={`M73 ${centerY}H${centerX - radius - 28}`}
+              />
+              <ellipse
+                className="radar-plane"
+                cx={centerX}
+                cy={centerY}
+                rx={radius}
+                ry={radius * depth}
+              />
+            </g>
+          )}
           {grid.map((level) => (
             <polygon
               key={level}
@@ -127,8 +252,8 @@ export function ReliabilitySlices({
               <line
                 key={id}
                 className="practice-chart-grid"
-                x1={center}
-                y1={center}
+                x1={centerX}
+                y1={centerY}
                 x2={x}
                 y2={y}
               />
@@ -141,19 +266,28 @@ export function ReliabilitySlices({
               points={polygon(axes.map((a) => scale(a[key])))}
             />
           ))}
-          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((level) => (
+          {(spatial && (rates || elevation < 39)
+            ? [0, 0.5, 1]
+            : [0, 0.2, 0.4, 0.6, 0.8, 1]
+          ).map((level) => (
             <text
               key={level}
               className="radar-scale"
-              x={center + 6}
-              y={center - radius * level - 4}
+              x={centerX + 6}
+              y={centerY - radius * depth * level - 3}
             >
               {format(lower + (upper - lower) * level)}
             </text>
           ))}
           {axes.map(({ id, name, selected }, i) => {
             const [cx, cy] = point(i, scale(selected));
-            const [x, y] = point(i, 1.105);
+            const [x, y] = point(
+              i,
+              spatial &&
+                Math.abs(Math.cos((2 * Math.PI * i) / axes.length)) > 0.9
+                ? 1.15
+                : 1.105,
+            );
             const [x1, y1] = point(i - 0.5, 1.18);
             const [x2, y2] = point(i + 0.5, 1.18);
             return (
@@ -173,7 +307,7 @@ export function ReliabilitySlices({
                 </text>
                 <path
                   fill="transparent"
-                  d={`M${center} ${center} L${x1} ${y1} L${x2} ${y2} Z`}
+                  d={`M${centerX} ${centerY} L${x1} ${y1} L${x2} ${y2} Z`}
                 >
                   <title>{`${id} · ${name} · ${format(selected)}`}</title>
                 </path>
@@ -222,11 +356,51 @@ export function ReliabilitySlices({
           ) : (
             <>
               <p>Контрольные точки, ч</p>
+              <svg
+                className="slice-trend"
+                viewBox="0 0 210 72"
+                aria-label={`Нагрузка ${axis.id} за период`}
+                role="img"
+              >
+                <path d="M6 65H204" stroke="#c8d9d1" />
+                <path
+                  d={seriesPath(
+                    row.map((v, i) => ({
+                      x: 6 + 198 * checkpoints[i],
+                      y: 65 - 58 * v,
+                    })),
+                    mode,
+                  )}
+                  stroke="#28745b"
+                  fill="none"
+                  strokeWidth={2}
+                />
+                {row.map((v, i) => (
+                  <circle
+                    key={i}
+                    cx={6 + 198 * checkpoints[i]}
+                    cy={65 - 58 * v}
+                    r={2.8}
+                    fill="#28745b"
+                  />
+                ))}
+                <path
+                  d={`M${6 + 198 * fraction} 6V65`}
+                  stroke="#b04c14"
+                  strokeDasharray="3 3"
+                />
+                <circle
+                  cx={6 + 198 * fraction}
+                  cy={65 - 58 * axis.selected}
+                  r={4}
+                  fill="#b04c14"
+                />
+              </svg>
               <ol className="slice-history">
                 {row.map((value, i) => (
                   <li key={i} title={measurement(value)}>
                     <span>{formatter.format(value)}</span>
-                    <div style={{ height: value * 50 + "px" }} />
+                    <br />
                     {formatter.format(checkpoints[i] * hours)}
                   </li>
                 ))}
@@ -244,8 +418,11 @@ export function ReliabilitySlices({
       </div>
       <p className="slice-scale-note">
         Нажмите на луч, чтобы посмотреть значения.{" "}
+        {spatial && "Высота плоскости показывает время среза. "}
         {!rates &&
-          "Между пятью контрольными точками используется линейная интерполяция. 1 соответствует пределу нагрузки."}
+          (mode === "smooth"
+            ? "Между контрольными точками нагрузка меняется плавно, без выхода за их значения."
+            : "До следующей контрольной точки нагрузка сохраняет предыдущее значение.")}
       </p>
       <details>
         <summary>Числа по лучам</summary>

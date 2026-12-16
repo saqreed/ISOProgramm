@@ -20,3 +20,18 @@ it("принимает только пять долей в пределах шк
   expect(validSeries([0, 1, 1.2, 1, 0])).toBe(false);
   expect(validSeries([0, 1, null, 1, 0])).toBe(false);
 });
+
+it("плавно меняет нагрузку или удерживает предыдущую точку без смещения границ", () => {
+  const rows = { U01: [0, 1, 0.25, 1, 0] };
+  const value = (t: number, mode: "smooth" | "step") =>
+    loadSlice(rows, t, mode)[0].selected;
+  expect(value(0.0625, "smooth")).toBeCloseTo(0.15625);
+  expect(value(0.249, "step")).toBe(0);
+  expect(value(0.25, "step")).toBe(1);
+  expect(value(0.499, "step")).toBe(1);
+  expect(value(1, "step")).toBe(0);
+  for (let i = 0; i <= 4; i++) {
+    expect(value(i / 4, "smooth")).toBe(rows.U01[i]);
+    expect(value(i / 4, "step")).toBe(rows.U01[i]);
+  }
+});

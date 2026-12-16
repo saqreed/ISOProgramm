@@ -324,6 +324,76 @@
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
+.projection-plane {
+  fill: #ffd29c57;
+  stroke: #96421d;
+  stroke-width: 1.3;
+  stroke-dasharray: 6 3;
+}
+.chart-tools,
+.chart-switch,
+.radar-tilt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chart-tools {
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.radar-tools {
+  justify-content: center;
+  gap: 10px 24px;
+}
+.chart-switch {
+  gap: 0;
+  padding: 3px;
+  background: #eef3f0;
+  border-radius: 9px;
+}
+.chart-switch button {
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 0.9rem;
+}
+.chart-switch button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.radar-tilt {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.radar-tilt input {
+  width: 112px;
+  accent-color: var(--green);
+  padding: 0;
+}
+.radar-bound {
+  stroke: #afc6be;
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+.radar-plane {
+  fill: #f7fcfa;
+  stroke: #498a78;
+  stroke-width: 2;
+}
+.slice-body .radar-space text {
+  font-size: 15px;
+  font-weight: 500;
+}
+.radar-time {
+  stroke: #b04c14;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.slice-body .slice-trend {
+  margin-top: 6px;
+}
 .projection-section {
   fill: none;
   stroke: #983e23;
@@ -406,6 +476,9 @@
   cursor: pointer;
 }
 .slice-body .radar-axis text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
   font:
     600 16px "Golos Text Variable",
     sans-serif;
@@ -452,12 +525,6 @@
 .slice-history span {
   color: var(--green-dark);
   font-weight: 600;
-}
-.slice-history div {
-  width: 52%;
-  background: #43806e;
-  margin: 3px auto;
-  border-radius: 3px 3px 0 0;
 }
 .slice-reading form {
   display: grid;
@@ -567,8 +634,11 @@
   .reliability-slices {
     padding: 10px;
   }
+  .slice-body .radar-space text {
+    font-size: 18px;
+  }
   .slice-body .radar-axis text {
-    font-size: 19px;
+    font-size: 20px;
   }
   .reliability-slices .radar-scale {
     font-size: 15px;

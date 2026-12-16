@@ -1,3 +1,5 @@
+import { seriesPath, type Transition } from "../domain/dynamics";
+import { TransitionControl } from "./TransitionControl";
 import { useState } from "react";
 import { calculatePractice, indicators, numberInput, type PracticeInput } from "../domain/practice";
 import { downloadFile } from "../domain/export";
@@ -38,6 +40,7 @@ const format = (n: number) => n.toLocaleString("ru-RU", { maximumFractionDigits:
 
 
 export function QualityDynamics({ input }: { input: PracticeInput }) {
+  const [mode, setMode] = useState<Transition>("step");
   const [history, setHistory] = useState(readHistory);
   const [saveError, setSaveError] = useState("");
   const [selected, setSelected] = useState(["quality", "functional", "performance", "reliability", "security"]);
@@ -110,6 +113,12 @@ export function QualityDynamics({ input }: { input: PracticeInput }) {
       {!samples.length ? <p>Пока нет замеров для этого продукта. Сохраните текущий расчёт, затем повторите после следующей оценки.</p> : <>
         <figure className="practice-chart">
           <figcaption><strong>Динамика качества ПО — {input.title.trim()}</strong><span>Шкала 0–1 · период 0–{format(end)} ч · замеров: {samples.length}</span></figcaption>
+          <div className="chart-tools">
+            <TransitionControl label="Динамика качества" mode={mode} onChange={setMode} />
+            <p>{mode === "step"
+              ? "До следующего замера сохраняется последняя оценка."
+              : "Кривая показывает возможный переход между замерами. Точки обозначают фактические оценки."}</p>
+          </div>
           <div className="table-scroll">
             <svg viewBox="0 0 1060 410" role="img" aria-label="Динамика общего качества Q и выбранных характеристик по времени">
               {Array.from({ length: 11 }, (_, i) => i / 10).map((v) => <g key={v}><line className="practice-chart-grid" x1="60" x2="890" y1={y(v)} y2={y(v)} /><text x="48" y={y(v) + 4} textAnchor="end">{format(v)}</text></g>)}
@@ -117,14 +126,10 @@ export function QualityDynamics({ input }: { input: PracticeInput }) {
               <text x="475" y="398" textAnchor="middle">Время от начала периода, ч</text>
               {series.filter((s) => selected.includes(s.id)).map((s) => {
                 const index = series.findIndex((item) => item.id === s.id);
-                let connected = false;
-                const path = samples.map((sample) => {
+                const path = seriesPath(samples.map((sample) => {
                   const score = value(sample, s.id);
-                  if (score === undefined) { connected = false; return ""; }
-                  const command = `${connected ? "L" : "M"}${x(sample.elapsedHours)},${y(score)}`;
-                  connected = true;
-                  return command;
-                }).join(" ");
+                  return score === undefined ? undefined : { x: x(sample.elapsedHours), y: y(score) };
+                }), mode);
                 return <g key={s.id}>
                   <path d={path} fill="none" stroke={colors[index]} strokeWidth={s.id === "quality" ? 3 : 2} strokeDasharray={dashes[index]} />
                   {samples.map((sample) => { const score = value(sample, s.id); return score === undefined ? null : <circle key={sample.time} cx={x(sample.elapsedHours)} cy={y(score)} r="3" fill={colors[index]}><title>{s.name}: {format(score)} · {format(sample.elapsedHours)} ч</title></circle>; })}
@@ -134,7 +139,7 @@ export function QualityDynamics({ input }: { input: PracticeInput }) {
           </div>
         </figure>
         {samples.length === 1 && <p>Первый замер сохранён. Линии появятся после второго замера.</p>}
-        <p>Линии соединяют сохранённые измерения. При изменении весов или состава характеристик сопоставимость Q меняется. Исключённые характеристики показаны с разрывом.</p>
+        <p>При изменении весов или состава характеристик сопоставимость Q меняется. Исключённые характеристики показаны с разрывом.</p>
         <details><summary>Значения и веса замеров</summary><div className="table-scroll"><table><thead><tr><th>Время, ч</th><th>Q</th>{indicators.map((s) => <th key={s.id}>{s.name} / вес</th>)}</tr></thead><tbody>{samples.map((sample) => <tr key={sample.time}><td>{format(sample.elapsedHours)} ч</td><td>{format(sample.quality)}</td>{indicators.map((s) => { const p = sample.profile.find((p) => p.id === s.id); return <td key={s.id}>{p ? `${format(p.score)} / ${format(p.weight)} %` : "Исключено"}</td>; })}</tr>)}</tbody></table></div></details>
       </>}
     </section>

@@ -1,3 +1,4 @@
+import type { Transition } from "../domain/dynamics";
 import { useState } from "react";
 import { checkpoints, type LoadProfile } from "../domain/loadProfile";
 import { numberInput, type reliabilityModel } from "../domain/practice";
@@ -9,11 +10,15 @@ export function TimeSlices({
   model,
   horizon,
   profile,
+  mode,
+  onModeChange,
   onChange,
 }: {
   model: ReturnType<typeof reliabilityModel>;
   horizon: string;
   profile: LoadProfile;
+  mode: Transition;
+  onModeChange: (mode: Transition) => void;
   onChange: (rows: LoadProfile) => void;
 }) {
   const [timePct, setTimePct] = useState(50);
@@ -124,6 +129,8 @@ export function TimeSlices({
           time={time}
           hours={hours}
           model={rates}
+          mode={mode}
+          onModeChange={onModeChange}
           profile={profile}
           onChange={onChange}
         />

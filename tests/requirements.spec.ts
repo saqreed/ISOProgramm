@@ -42,6 +42,10 @@ test("3D-вид переключается на проекцию и показы
   await expect(
     page.getByRole("img", { name: /Трёхмерная поверхность/ }),
   ).toBeVisible();
+  const plane = page.locator(".projection-plane");
+  const initialPlane = await plane.getAttribute("points");
+  await page.getByLabel("Точное время среза, ч").fill("0");
+  await expect(plane).not.toHaveAttribute("points", initialPlane!);
   await page.getByRole("button", { name: "Проекция сверху" }).click();
   await expect(
     page.getByRole("img", { name: /Проекция сверху на время/ }),
@@ -114,4 +118,34 @@ test("лепестковая диаграмма меняет срез, пров�
   await section.getByText("Изменить ряд U03").click();
   await section.getByRole("button", { name: "Вернуть пример" }).click();
   await expect(section.locator(".slice-value")).toHaveText("0,335");
+});
+
+test("срез движется по оси времени, ракурс не меняет значения", async ({
+  page,
+}) => {
+  await page.goto("/?view=practice#time-slices");
+  const section = page.locator("#time-slices");
+  const plane = section.locator(".radar-plane");
+  const time = section.getByLabel("Точное время среза, ч");
+  const value = section.locator(".slice-value");
+  await time.fill("0");
+  const bottom = Number(await plane.getAttribute("cy"));
+  await time.fill("720");
+  expect(Number(await plane.getAttribute("cy"))).toBeLessThan(bottom);
+  await time.fill("45");
+  await expect(value).toHaveText("0,6906");
+  const depth = Number(await plane.getAttribute("ry"));
+  await section.getByLabel("Угол обзора").press("End");
+  expect(Number(await plane.getAttribute("ry"))).toBeGreaterThan(depth);
+  await section.getByRole("button", { name: "Вид сверху" }).click();
+  await expect(plane).toHaveCount(0);
+  await expect(value).toHaveText("0,6906");
+  await section.getByRole("button", { name: "Ступенями" }).click();
+  await expect(value).toHaveText("0,65");
+  await time.fill("180");
+  await expect(value).toHaveText("0,91");
+  await page.reload();
+  await expect(
+    section.getByRole("button", { name: "Ступенями" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
